@@ -1,0 +1,1 @@
+../../../common/shared/deploy-web-gh-pages.md
