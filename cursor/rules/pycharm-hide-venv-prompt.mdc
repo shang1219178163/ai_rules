@@ -1,0 +1,6 @@
+---
+description: PyCharm 提示符去括号
+alwaysApply: false
+---
+
+[pycharm-hide-venv-prompt](mdc:../../common/shared/pycharm-hide-venv-prompt.md)

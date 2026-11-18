@@ -1,0 +1,1 @@
+../../../common/shared/pycharm-hide-venv-prompt.md
