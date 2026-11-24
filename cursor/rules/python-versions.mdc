@@ -1,0 +1,7 @@
+---
+description: Python 3.13 新语法约定。编写或评审 Python 代码、回答 Python 语法与写法问题时使用。
+globs: "**/*.py"
+alwaysApply: false
+---
+
+[python-versions](mdc:../../common/backend/python-versions.md)
