@@ -1,0 +1,1 @@
+../../../common/shared/mac-image-ocr.md

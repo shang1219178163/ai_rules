@@ -1,0 +1,6 @@
+---
+description: Use when extracting exact text from images on macOS (screenshots, code/error screenshots, tables, invoices, receipts, long screenshots, scanned pages), or when vision reading is unreliable, blurry, low-contrast, too small, or needs verbatim OCR verification.
+alwaysApply: false
+---
+
+[mac-image-ocr](mdc:../../common/shared/mac-image-ocr.md)
