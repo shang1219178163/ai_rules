@@ -89,9 +89,16 @@ def parse_frontmatter(text: str) -> tuple[dict, str]:
 def load_modules() -> dict[str, dict]:
     if not COMMON.is_dir():
         raise SystemExit(f"missing {COMMON}")
+    # 同名目录视为技能资产（scripts/、references/ 等），不参与模块扫描。
+    # 例如 common/ops/docker-compose-deploy.md + common/ops/docker-compose-deploy/
+    asset_dirs = {
+        d for d in COMMON.rglob("*") if d.is_dir() and d.with_suffix(".md").is_file()
+    }
     modules: dict[str, dict] = {}
     for path in sorted(COMMON.rglob("*.md")):
         if any(part.startswith(".") for part in path.relative_to(COMMON).parts):
+            continue
+        if any(asset in path.parents for asset in asset_dirs):
             continue
         meta, _ = parse_frontmatter(path.read_text(encoding="utf-8"))
         name = meta.get("name") or path.stem
@@ -157,6 +164,21 @@ def os_relpath(target: Path, start: Path) -> str:
     import os
 
     return os.path.relpath(target, start)
+
+
+def asset_dir_for(mod: dict) -> Path | None:
+    """技能同名目录存在时，视为该技能的资产目录（scripts/、references/ 等）。"""
+    candidate = mod["path"].with_suffix("")
+    return candidate if candidate.is_dir() else None
+
+
+def link_assets(mod: dict, skill_dir: Path, dry_run: bool) -> None:
+    """把技能资产软链到各 agent 的 skill 目录，正文只维护在 common/ 一份。"""
+    assets = asset_dir_for(mod)
+    if assets is None:
+        return
+    for child in sorted(assets.iterdir()):
+        ensure_symlink(skill_dir / child.name, child, dry_run)
 
 
 def prune_dir(directory: Path, keep_names: set[str], pattern: str, dry_run: bool) -> None:
@@ -229,7 +251,9 @@ def sync_claude(modules: dict[str, dict], dry_run: bool) -> None:
                 "---\n"
                 f"@../../../common/{mod['rel']}\n"
             )
-            write_file(CLAUDE / "skills" / name / "SKILL.md", content, dry_run)
+            skill_dir = CLAUDE / "skills" / name
+            write_file(skill_dir / "SKILL.md", content, dry_run)
+            link_assets(mod, skill_dir, dry_run)
 
     prune_dir(CLAUDE / "rules", rule_names, "*.md", dry_run)
     # prune skill dirs
@@ -255,11 +279,13 @@ def sync_codex(modules: dict[str, dict], dry_run: bool) -> None:
         if mod["is_core"]:
             continue
         keep.add(name)
+        skill_dir = CODEX / "skills" / name
         ensure_symlink(
-            CODEX / "skills" / name / "SKILL.md",
+            skill_dir / "SKILL.md",
             mod["path"],
             dry_run,
         )
+        link_assets(mod, skill_dir, dry_run)
 
     skills_root = CODEX / "skills"
     if skills_root.is_dir():
