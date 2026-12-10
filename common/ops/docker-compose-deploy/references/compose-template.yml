@@ -1,0 +1,92 @@
+# 单栈 compose 模板
+# 用法：每个项目复制一份为 <项目>/docker-compose.yml，把 myapp 替换成项目名。
+# 双项目（robot / ai-partner）分别使用自己的 MySQL、卷、网络，不要共享。
+
+services:
+  myapp-mysql:
+    image: mysql:8.0
+    container_name: myapp-mysql
+    restart: unless-stopped
+
+    environment:
+      MYSQL_ROOT_PASSWORD: change-me
+      MYSQL_DATABASE: myapp_db
+
+    # 只绑本机：IDE 通过 SSH 隧道访问，数据库不直接暴露到局域网。
+    # 错误写法： "3307:3306"（等于 0.0.0.0:3307）
+    ports:
+      - "127.0.0.1:3307:3306"
+
+    volumes:
+      - myapp_mysql_data:/var/lib/mysql
+
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+    networks:
+      - default
+
+  myapp-backend:
+    build: ./backend
+    image: myapp-backend:latest
+    container_name: myapp-backend
+    restart: unless-stopped
+
+    # .env.prod 注入进程环境；同时挂载到 /app/.env.prod，满足启动时的文件存在性检查。
+    # 只写 env_file 不够：应用在 APP_ENV=prod 时会检查文件本身。
+    env_file:
+      - ./backend/.env.prod
+    environment:
+      APP_ENV: prod
+      # 容器内连库必须用 service 名，不能用 127.0.0.1（那是容器自己）
+      DATABASE_URL: mysql+aiomysql://root:change-me@myapp-mysql:3306/myapp_db?charset=utf8mb4
+
+    volumes:
+      - ./backend/.env.prod:/app/.env.prod:ro
+
+    expose:
+      - "8001"
+    # 只绑本机，调试 / 迁移用；对外统一走前端 nginx
+    ports:
+      - "127.0.0.1:8001:8001"
+
+    depends_on:
+      myapp-mysql:
+        condition: service_healthy
+
+    networks:
+      - default
+
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/openapi.json', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  myapp-frontend:
+    image: nginx:alpine
+    container_name: myapp-frontend
+    restart: unless-stopped
+    ports:
+      - "8010:80"
+    volumes:
+      - ./frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./frontend/html:/usr/share/nginx/html:ro
+    depends_on:
+      - myapp-backend
+    networks:
+      - default
+
+# 固定网络名，避免 Compose 自动加目录前缀；每个项目一个。
+networks:
+  default:
+    name: myapp-net
+
+# 固定卷名；删除容器不会删卷。禁止 docker compose down -v。
+volumes:
+  myapp_mysql_data:
+    name: myapp_mysql_data
