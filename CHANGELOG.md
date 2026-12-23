@@ -1,3 +1,8 @@
+## 2026-12-21 12:09 CST
+
+- 新增技能 `python-tech-blog`：正文 `common/backend/python-tech-blog.md`，覆盖 Python/后端/RAG-LLM 技术博客的撰写流程、文章结构与文件规范。
+- 已运行 `scripts/sync_common.py` 生成 `claude/skills/`、`codex/skills/`、`cursor/rules/python-tech-blog.mdc` 挂载。
+
 ## 2026-12-19 15:13 CST
 
 - 调整技能 `vocab-audio-table`：`build_vocab.py` 与 `SKILL.md` 的默认输出目录改为 `~/Downloads`，需要指定位置时仍可用 `--out-dir` 覆盖。
