@@ -1,3 +1,12 @@
+## 2026-12-19 15:13 CST
+
+- 调整技能 `vocab-audio-table`：`build_vocab.py` 与 `SKILL.md` 的默认输出目录改为 `~/Downloads`，需要指定位置时仍可用 `--out-dir` 覆盖。
+
+## 2026-12-19 11:44 CST
+
+- 同步技能 `vocab-audio-table`：正文 `common/shared/vocab-audio-table.md`，附 `scripts/`（`build_vocab.py` 生成 HTML/XLSX 词汇表、`fetch_doc.py` 抓取文档/飞书链接）。
+- 已运行 `scripts/sync_common.py` 生成 `claude/skills/`、`codex/skills/`、`cursor/rules/vocab-audio-table.mdc` 挂载。
+
 ## 2026-12-10 21:20 CST
 
 - 新增技能 `docker-compose-deploy`：正文 `common/ops/docker-compose-deploy.md`，附 `scripts/`（7 个部署脚本）与 `references/`（清单、模板、排障）同名资产目录。

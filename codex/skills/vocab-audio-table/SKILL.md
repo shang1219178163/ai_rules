@@ -1,0 +1,1 @@
+../../../common/shared/vocab-audio-table.md
